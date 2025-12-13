@@ -1,0 +1,179 @@
+### Health Check
+GET http://localhost:5000/api/health
+
+###
+
+### Load Map - Default Location
+POST http://localhost:5000/api/map/load
+Content-Type: application/json
+
+{}
+
+###
+
+### Load Map - Custom Location
+POST http://localhost:5000/api/map/load
+Content-Type: application/json
+
+{
+  "location": "Times Square, New York",
+  "radius": 3000
+}
+
+###
+
+### Get Graph Data
+GET http://localhost:5000/api/map/graph
+
+###
+
+### Calculate Route - Dijkstra
+POST http://localhost:5000/api/route/calculate
+Content-Type: application/json
+
+{
+  "start": {
+    "lat": 40.7589,
+    "lon": -73.9851
+  },
+  "end": {
+    "lat": 40.7614,
+    "lon": -73.9776
+  },
+  "algorithm": "dijkstra"
+}
+
+###
+
+### Calculate Route - A*
+POST http://localhost:5000/api/route/calculate
+Content-Type: application/json
+
+{
+  "start": {
+    "lat": 40.7589,
+    "lon": -73.9851
+  },
+  "end": {
+    "lat": 40.7614,
+    "lon": -73.9776
+  },
+  "algorithm": "astar"
+}
+
+###
+
+### Search POIs
+POST http://localhost:5000/api/poi/search
+Content-Type: application/json
+
+{
+  "lat": 40.7589,
+  "lon": -73.9851,
+  "radius": 1000,
+  "category": "restaurant"
+}
+
+###
+
+### Sort POIs by Rating
+POST http://localhost:5000/api/poi/sort
+Content-Type: application/json
+
+{
+  "pois": [
+    {
+      "id": "1",
+      "name": "Restaurant A",
+      "lat": 40.7589,
+      "lon": -73.9851,
+      "category": "restaurant",
+      "rating": 4.5,
+      "price": 30
+    },
+    {
+      "id": "2",
+      "name": "Restaurant B",
+      "lat": 40.7590,
+      "lon": -73.9852,
+      "category": "restaurant",
+      "rating": 4.8,
+      "price": 25
+    },
+    {
+      "id": "3",
+      "name": "Restaurant C",
+      "lat": 40.7591,
+      "lon": -73.9853,
+      "category": "restaurant",
+      "rating": 4.2,
+      "price": 35
+    }
+  ],
+  "sort_by": "rating",
+  "ascending": false
+}
+
+###
+
+### Sort POIs by Price
+POST http://localhost:5000/api/poi/sort
+Content-Type: application/json
+
+{
+  "pois": [
+    {
+      "id": "1",
+      "name": "Restaurant A",
+      "lat": 40.7589,
+      "lon": -73.9851,
+      "category": "restaurant",
+      "rating": 4.5,
+      "price": 30
+    },
+    {
+      "id": "2",
+      "name": "Restaurant B",
+      "lat": 40.7590,
+      "lon": -73.9852,
+      "category": "restaurant",
+      "rating": 4.8,
+      "price": 25
+    },
+    {
+      "id": "3",
+      "name": "Restaurant C",
+      "lat": 40.7591,
+      "lon": -73.9853,
+      "category": "restaurant",
+      "rating": 4.2,
+      "price": 35
+    }
+  ],
+  "sort_by": "price",
+  "ascending": true
+}
+
+###
+
+### Simulate Traffic - Light
+POST http://localhost:5000/api/traffic/simulate
+Content-Type: application/json
+
+{
+  "percentage": 0.1,
+  "factor": 1.5
+}
+
+###
+
+### Simulate Traffic - Heavy
+POST http://localhost:5000/api/traffic/simulate
+Content-Type: application/json
+
+{
+  "percentage": 0.3,
+  "factor": 3.0
+}
+
+###
