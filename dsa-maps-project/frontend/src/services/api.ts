@@ -1,0 +1,86 @@
+/**
+ * API service for backend communication
+ */
+import axios, { AxiosInstance } from 'axios';
+import type {
+    MapLoadRequest,
+    MapLoadResponse,
+    GraphData,
+    PathfindingRequest,
+    PathfindingResult,
+    POISearchRequest,
+    POI,
+    POISortRequest,
+    TrafficSimulationRequest,
+} from '@/types';
+
+class ApiService {
+    private client: AxiosInstance;
+
+    constructor() {
+        this.client = axios.create({
+            baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+    }
+
+    /**
+     * Health check
+     */
+    async healthCheck(): Promise<{ status: string; service: string }> {
+        const response = await this.client.get('/api/health');
+        return response.data;
+    }
+
+    /**
+     * Load map data from OSM
+     */
+    async loadMap(request: MapLoadRequest): Promise<MapLoadResponse> {
+        const response = await this.client.post('/api/map/load', request);
+        return response.data;
+    }
+
+    /**
+     * Get graph data for visualization
+     */
+    async getGraphData(): Promise<GraphData> {
+        const response = await this.client.get('/api/map/graph');
+        return response.data;
+    }
+
+    /**
+     * Calculate route between two points
+     */
+    async calculateRoute(request: PathfindingRequest): Promise<PathfindingResult> {
+        const response = await this.client.post('/api/route/calculate', request);
+        return response.data;
+    }
+
+    /**
+     * Search for POIs near a location
+     */
+    async searchPOIs(request: POISearchRequest): Promise<{ success: boolean; pois: POI[]; count: number }> {
+        const response = await this.client.post('/api/poi/search', request);
+        return response.data;
+    }
+
+    /**
+     * Sort POIs by criteria
+     */
+    async sortPOIs(request: POISortRequest): Promise<{ success: boolean; pois: POI[] }> {
+        const response = await this.client.post('/api/poi/sort', request);
+        return response.data;
+    }
+
+    /**
+     * Simulate traffic on the map
+     */
+    async simulateTraffic(request: TrafficSimulationRequest): Promise<{ success: boolean; message: string }> {
+        const response = await this.client.post('/api/traffic/simulate', request);
+        return response.data;
+    }
+}
+
+export const apiService = new ApiService();
