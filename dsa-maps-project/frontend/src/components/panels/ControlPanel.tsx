@@ -42,7 +42,7 @@ export default function ControlPanel() {
         reset,
     } = useMapStore();
 
-    const [location, setLocation] = useState();
+    const [location, setLocation] = useState("");
     const [radius, setRadius] = useState(3000);
     const [algorithm, setAlgorithm] = useState<'dijkstra' | 'astar'>('dijkstra');
 
