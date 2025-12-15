@@ -18,7 +18,7 @@ class Config:
     FIREBASE_DATABASE_URL = os.getenv('FIREBASE_DATABASE_URL')
     
     # Map Configuration
-    OSM_LOCATION = os.getenv('OSM_LOCATION', 'Manhattan, New York, USA')
+    OSM_LOCATION = os.getenv('OSM_LOCATION', 'Hyderabad, Telangana, India')
     OSM_RADIUS = int(os.getenv('OSM_RADIUS', 5000))
     OSM_NETWORK_TYPE = os.getenv('OSM_NETWORK_TYPE', 'drive')
     

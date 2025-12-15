@@ -7,16 +7,46 @@ import { LatLngExpression, Icon } from 'leaflet';
 import { useMapStore } from '@/store/mapStore';
 import 'leaflet/dist/leaflet.css';
 
-// Fix for default marker icons in Leaflet
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+// Custom marker icons with colors
+const createCustomIcon = (color: string) => {
+    const svgIcon = `
+        <svg width="30" height="45" viewBox="0 0 30 45" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <filter id="shadow-${color}" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+                    <feOffset dx="0" dy="2" result="offsetblur"/>
+                    <feComponentTransfer>
+                        <feFuncA type="linear" slope="0.3"/>
+                    </feComponentTransfer>
+                    <feMerge>
+                        <feMergeNode/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+                <linearGradient id="grad-${color}" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:${color === 'green' ? '#4ade80' : '#ef4444'};stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:${color === 'green' ? '#16a34a' : '#dc2626'};stop-opacity:1" />
+                </linearGradient>
+            </defs>
+            <path d="M15 0C8.373 0 3 5.373 3 12c0 9 12 28 12 28s12-19 12-28c0-6.627-5.373-12-12-12z" 
+                  fill="url(#grad-${color})" 
+                  stroke="white" 
+                  stroke-width="2"
+                  filter="url(#shadow-${color})"/>
+            <circle cx="15" cy="12" r="5" fill="white" opacity="0.9"/>
+        </svg>
+    `;
 
-const DefaultIcon = new Icon({
-    iconUrl: icon,
-    shadowUrl: iconShadow,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-});
+    return new Icon({
+        iconUrl: `data:image/svg+xml;base64,${btoa(svgIcon)}`,
+        iconSize: [30, 45],
+        iconAnchor: [15, 45],
+        popupAnchor: [0, -45],
+    });
+};
+
+const StartIcon = createCustomIcon('green');
+const EndIcon = createCustomIcon('red');
 
 // Component to handle map clicks
 function MapClickHandler() {
@@ -51,8 +81,8 @@ export default function MapView() {
     } = useMapStore();
 
     // Default center (will be updated when map loads)
-    const defaultCenter: LatLngExpression = [40.7589, -73.9851]; // Times Square
-    const defaultZoom = 14;
+    const defaultCenter: LatLngExpression = [17.3850, 78.4867]; // Hyderabad, Telangana, India
+    const defaultZoom = 13;
 
     // Calculate center from bounds if available
     const center: LatLngExpression = mapBounds
@@ -78,7 +108,7 @@ export default function MapView() {
                 {startPoint && (
                     <Marker
                         position={[startPoint.lat, startPoint.lon]}
-                        icon={DefaultIcon}
+                        icon={StartIcon}
                     />
                 )}
 
@@ -86,7 +116,7 @@ export default function MapView() {
                 {endPoint && (
                     <Marker
                         position={[endPoint.lat, endPoint.lon]}
-                        icon={DefaultIcon}
+                        icon={EndIcon}
                     />
                 )}
 
@@ -94,9 +124,10 @@ export default function MapView() {
                 {currentPath && currentPath.length > 0 && (
                     <Polyline
                         positions={currentPath.map(p => [p.lat, p.lon] as LatLngExpression)}
-                        color="blue"
-                        weight={4}
-                        opacity={0.7}
+                        color="#3b82f6"
+                        weight={5}
+                        opacity={0.8}
+                        className="route-path"
                     />
                 )}
 
