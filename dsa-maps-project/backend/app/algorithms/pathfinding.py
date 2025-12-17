@@ -17,11 +17,13 @@ class PriorityNode:
 class PathfindingResult:
     """Result of pathfinding algorithm"""
     
-    def __init__(self, path: List[str], distance: float, steps: List[Dict]):
+    def __init__(self, path: List[str], distance: float, steps: List[Dict], time_seconds: float = 0.0):
         self.path = path
         self.distance = distance
         self.steps = steps  # For visualization
         self.nodes_visited = len(steps)
+        self.time_seconds = time_seconds
+
 
 
 def dijkstra(graph: Graph, start_id: str, end_id: str) -> Optional[PathfindingResult]:

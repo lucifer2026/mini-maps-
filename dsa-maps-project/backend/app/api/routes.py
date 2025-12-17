@@ -4,9 +4,11 @@ from typing import Dict, Any
 from app.services.map_service import map_service
 from app.services.firebase_service import firebase_service
 from app.algorithms.pathfinding import dijkstra, a_star
+from app.algorithms.alternative_routes import find_alternative_routes, format_time
 from app.algorithms.spatial import POI, BoundingBox, SpatialIndex
 from app.algorithms.sorting import sort_pois_by_rating, sort_pois_by_price, sort_pois_by_distance
 from app.core.logger import logger
+from app.core.landmarks import search_landmarks, get_landmark_by_id, get_all_landmarks
 
 # Create blueprint
 api = Blueprint('api', __name__, url_prefix='/api')
@@ -336,3 +338,153 @@ def simulate_traffic():
     except Exception as e:
         logger.error(f"Error simulating traffic: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@api.route('/landmarks/search', methods=['GET'])
+def search_landmarks_endpoint():
+    """Search for landmarks
+    
+    Query params:
+        query: Search query string (optional)
+        limit: Maximum number of results (default: 10)
+    """
+    try:
+        query = request.args.get('query', '')
+        limit = int(request.args.get('limit', 10))
+        
+        landmarks = search_landmarks(query, limit)
+        
+        return jsonify({
+            'success': True,
+            'landmarks': landmarks,
+            'count': len(landmarks)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error searching landmarks: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@api.route('/landmarks/all', methods=['GET'])
+def get_all_landmarks_endpoint():
+    """Get all landmarks"""
+    try:
+        landmarks = get_all_landmarks()
+        
+        return jsonify({
+            'success': True,
+            'landmarks': landmarks,
+            'count': len(landmarks)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting landmarks: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@api.route('/route/calculate-multiple', methods=['POST'])
+def calculate_multiple_routes():
+    """Calculate 2-3 alternative routes using k-shortest paths
+    
+    Request body:
+        {
+            "start": {"lat": 17.3616, "lon": 78.4747},
+            "end": {"lat": 17.4435, "lon": 78.3772},
+            "waypoints": [{"lat": 17.4, "lon": 78.4}]  // optional
+        }
+    """
+    try:
+        data = request.get_json()
+        
+        start_coords = data.get('start')
+        end_coords = data.get('end')
+        waypoints = data.get('waypoints', [])
+        
+        if not start_coords or not end_coords:
+            return jsonify({'success': False, 'error': 'Missing coordinates'}), 400
+        
+        graph = map_service.get_graph()
+        if not graph:
+            return jsonify({'success': False, 'error': 'Map not loaded'}), 400
+        
+        # Find nearest nodes to coordinates
+        start_node = map_service.get_node_by_coordinates(
+            start_coords['lat'], start_coords['lon']
+        )
+        end_node = map_service.get_node_by_coordinates(
+            end_coords['lat'], end_coords['lon']
+        )
+        
+        if not start_node or not end_node:
+            return jsonify({'success': False, 'error': 'Could not find nodes'}), 400
+        
+        # Find alternative routes (2-3 different paths)
+        alternative_routes = find_alternative_routes(
+            graph, 
+            start_node.id, 
+            end_node.id,
+            k=3,  # Find up to 3 alternative routes
+            min_deviation=0.15  # Routes must be at least 15% different
+        )
+        
+        if not alternative_routes:
+            return jsonify({'success': False, 'error': 'No path found'}), 404
+        
+        routes = []
+        fastest_route = None
+        min_time = float('inf')
+        
+        # Process each alternative route
+        for idx, alt_route in enumerate(alternative_routes):
+            # Convert path to coordinates
+            path_coords = []
+            for node_id in alt_route.path:
+                node = graph.get_node(node_id)
+                if node:
+                    path_coords.append({'lat': node.lat, 'lon': node.lon})
+            
+            # Determine route name
+            route_name = f"Route {idx + 1}"
+            if alt_route.characteristic == "shortest":
+                route_name = "Shortest Route"
+            elif alt_route.characteristic == "fastest":
+                route_name = "Fastest Route"
+            
+            route_data = {
+                'id': f'route_{idx}',
+                'name': route_name,
+                'path': path_coords,
+                'distance': alt_route.distance,
+                'time_seconds': alt_route.time_seconds,
+                'time_formatted': format_time(alt_route.time_seconds),
+                'nodes_visited': alt_route.nodes_visited,
+                'characteristic': alt_route.characteristic
+            }
+            
+            routes.append(route_data)
+            
+            # Track fastest route
+            if alt_route.time_seconds < min_time:
+                min_time = alt_route.time_seconds
+                fastest_route = route_data['id']
+        
+        # Save to Firebase
+        route_history = {
+            'routes': routes,
+            'fastest': fastest_route,
+            'start': start_coords,
+            'end': end_coords
+        }
+        firebase_service.save_route_history(route_history)
+        
+        return jsonify({
+            'success': True,
+            'routes': routes,
+            'fastest_route': fastest_route,
+            'count': len(routes)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error calculating multiple routes: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+

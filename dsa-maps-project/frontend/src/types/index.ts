@@ -104,5 +104,36 @@ export interface TrafficUpdate {
     traffic_factor: number;
 }
 
+export interface Landmark {
+    id: string;
+    name: string;
+    lat: number;
+    lon: number;
+    category: string;
+    description: string;
+}
+
+export interface RouteResult {
+    id: string;
+    name: string;
+    path: Coordinate[];
+    distance: number;
+    time_seconds: number;
+    time_formatted: string;
+    nodes_visited: number;
+    characteristic: 'shortest' | 'fastest' | 'alternative';
+}
+
+export interface MultiRouteResponse {
+    success: boolean;
+    routes: RouteResult[];
+    fastest_route: string;
+    count: number;
+    error?: string;
+}
+
 export type AlgorithmType = 'dijkstra' | 'astar';
 export type SortCriteria = 'rating' | 'price' | 'distance';
+export type ThemeMode = 'light' | 'dark';
+
+

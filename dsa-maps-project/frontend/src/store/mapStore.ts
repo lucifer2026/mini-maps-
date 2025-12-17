@@ -2,7 +2,7 @@
  * Global state management using Zustand
  */
 import { create } from 'zustand';
-import type { GraphData, Coordinate, POI, AlgorithmStep } from '@/types';
+import type { GraphData, Coordinate, POI, AlgorithmStep, RouteResult, Landmark } from '@/types';
 
 interface MapState {
     // Map data
@@ -18,10 +18,17 @@ interface MapState {
     // Routing
     startPoint: Coordinate | null;
     endPoint: Coordinate | null;
+    startLandmark: Landmark | null;
+    endLandmark: Landmark | null;
     currentPath: Coordinate[] | null;
     currentAlgorithm: 'dijkstra' | 'astar' | null;
     routeDistance: number | null;
     algorithmSteps: AlgorithmStep[];
+
+    // Multi-route support
+    routes: RouteResult[];
+    fastestRoute: string | null;
+    selectedRoute: string | null;
 
     // POIs
     pois: POI[];
@@ -38,12 +45,17 @@ interface MapState {
     setMapBounds: (bounds: any) => void;
     setStartPoint: (point: Coordinate | null) => void;
     setEndPoint: (point: Coordinate | null) => void;
+    setStartLandmark: (landmark: Landmark | null) => void;
+    setEndLandmark: (landmark: Landmark | null) => void;
     setCurrentPath: (path: Coordinate[] | null) => void;
     setCurrentAlgorithm: (algorithm: 'dijkstra' | 'astar' | null) => void;
     setRouteDistance: (distance: number | null) => void;
     setAlgorithmSteps: (steps: AlgorithmStep[]) => void;
     addAlgorithmStep: (step: AlgorithmStep) => void;
     clearAlgorithmSteps: () => void;
+    setRoutes: (routes: RouteResult[]) => void;
+    setFastestRoute: (route: string | null) => void;
+    setSelectedRoute: (route: string | null) => void;
     setPOIs: (pois: POI[]) => void;
     setSelectedPOI: (poi: POI | null) => void;
     setLoading: (loading: boolean) => void;
@@ -59,10 +71,15 @@ export const useMapStore = create<MapState>((set) => ({
     mapBounds: null,
     startPoint: null,
     endPoint: null,
+    startLandmark: null,
+    endLandmark: null,
     currentPath: null,
     currentAlgorithm: null,
     routeDistance: null,
     algorithmSteps: [],
+    routes: [],
+    fastestRoute: null,
+    selectedRoute: null,
     pois: [],
     selectedPOI: null,
     loading: false,
@@ -75,6 +92,8 @@ export const useMapStore = create<MapState>((set) => ({
     setMapBounds: (bounds) => set({ mapBounds: bounds }),
     setStartPoint: (point) => set({ startPoint: point }),
     setEndPoint: (point) => set({ endPoint: point }),
+    setStartLandmark: (landmark) => set({ startLandmark: landmark, startPoint: landmark ? { lat: landmark.lat, lon: landmark.lon } : null }),
+    setEndLandmark: (landmark) => set({ endLandmark: landmark, endPoint: landmark ? { lat: landmark.lat, lon: landmark.lon } : null }),
     setCurrentPath: (path) => set({ currentPath: path }),
     setCurrentAlgorithm: (algorithm) => set({ currentAlgorithm: algorithm }),
     setRouteDistance: (distance) => set({ routeDistance: distance }),
@@ -82,6 +101,9 @@ export const useMapStore = create<MapState>((set) => ({
     addAlgorithmStep: (step) =>
         set((state) => ({ algorithmSteps: [...state.algorithmSteps, step] })),
     clearAlgorithmSteps: () => set({ algorithmSteps: [] }),
+    setRoutes: (routes) => set({ routes }),
+    setFastestRoute: (route) => set({ fastestRoute: route }),
+    setSelectedRoute: (route) => set({ selectedRoute: route }),
     setPOIs: (pois) => set({ pois }),
     setSelectedPOI: (poi) => set({ selectedPOI: poi }),
     setLoading: (loading) => set({ loading }),
@@ -91,10 +113,15 @@ export const useMapStore = create<MapState>((set) => ({
         set({
             startPoint: null,
             endPoint: null,
+            startLandmark: null,
+            endLandmark: null,
             currentPath: null,
             currentAlgorithm: null,
             routeDistance: null,
             algorithmSteps: [],
+            routes: [],
+            fastestRoute: null,
+            selectedRoute: null,
             selectedPOI: null,
             error: null,
         }),

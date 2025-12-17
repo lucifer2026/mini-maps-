@@ -81,6 +81,33 @@ class ApiService {
         const response = await this.client.post('/api/traffic/simulate', request);
         return response.data;
     }
+
+    /**
+     * Calculate multiple routes using both algorithms
+     */
+    async calculateMultipleRoutes(request: { start: { lat: number; lon: number }; end: { lat: number; lon: number } }): Promise<import('@/types').MultiRouteResponse> {
+        const response = await this.client.post('/api/route/calculate-multiple', request);
+        return response.data;
+    }
+
+    /**
+     * Search landmarks
+     */
+    async searchLandmarks(query: string = '', limit: number = 10): Promise<{ success: boolean; landmarks: import('@/types').Landmark[]; count: number }> {
+        const response = await this.client.get('/api/landmarks/search', {
+            params: { query, limit }
+        });
+        return response.data;
+    }
+
+    /**
+     * Get all landmarks
+     */
+    async getAllLandmarks(): Promise<{ success: boolean; landmarks: import('@/types').Landmark[]; count: number }> {
+        const response = await this.client.get('/api/landmarks/all');
+        return response.data;
+    }
 }
 
 export const apiService = new ApiService();
+

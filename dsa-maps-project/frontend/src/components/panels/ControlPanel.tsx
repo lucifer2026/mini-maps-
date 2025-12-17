@@ -9,10 +9,6 @@ import {
     Typography,
     Button,
     TextField,
-    Select,
-    MenuItem,
-    FormControl,
-    InputLabel,
     Stack,
     Divider,
     CircularProgress,
@@ -20,31 +16,33 @@ import {
 } from '@mui/material';
 import { useMapStore } from '@/store/mapStore';
 import { apiService } from '@/services/api';
+import LocationAutocomplete from '@/components/common/LocationAutocomplete';
+import RouteComparisonPanel from '@/components/panels/RouteComparisonPanel';
 
 export default function ControlPanel() {
     const {
         mapLoaded,
         startPoint,
         endPoint,
-        currentAlgorithm,
-        routeDistance,
+        startLandmark,
+        endLandmark,
         loading,
         error,
+        routes,
         setLoading,
         setError,
         setMapLoaded,
         setMapBounds,
         setGraphData,
-        setCurrentPath,
-        setCurrentAlgorithm,
-        setRouteDistance,
-        setAlgorithmSteps,
+        setStartLandmark,
+        setEndLandmark,
+        setRoutes,
+        setFastestRoute,
         reset,
     } = useMapStore();
 
     const [location, setLocation] = useState("Hyderabad, Telangana, India");
     const [radius, setRadius] = useState(3000);
-    const [algorithm, setAlgorithm] = useState<'dijkstra' | 'astar'>('dijkstra');
 
     const handleLoadMap = async () => {
         setLoading(true);
@@ -72,30 +70,27 @@ export default function ControlPanel() {
 
     const handleCalculateRoute = async () => {
         if (!startPoint || !endPoint) {
-            setError('Please select start and end points on the map');
+            setError('Please select start and end locations');
             return;
         }
 
         setLoading(true);
         setError(null);
-        setCurrentAlgorithm(algorithm);
 
         try {
-            const response = await apiService.calculateRoute({
+            const response = await apiService.calculateMultipleRoutes({
                 start: startPoint,
                 end: endPoint,
-                algorithm,
             });
 
-            if (response.success && response.path) {
-                setCurrentPath(response.path);
-                setRouteDistance(response.distance || null);
-                setAlgorithmSteps(response.steps || []);
+            if (response.success && response.routes) {
+                setRoutes(response.routes);
+                setFastestRoute(response.fastest_route);
             } else {
-                setError(response.error || 'Failed to calculate route');
+                setError(response.error || 'Failed to calculate routes');
             }
         } catch (err: any) {
-            setError(err.message || 'Failed to calculate route');
+            setError(err.message || 'Failed to calculate routes');
         } finally {
             setLoading(false);
         }
@@ -227,30 +222,30 @@ export default function ControlPanel() {
                             gap: 1,
                             fontSize: '1.1rem',
                         }}>
-                            <span>🎯</span> 2. Calculate Route
+                            <span>🎯</span> 2. Select Locations
                         </Typography>
                         <Stack spacing={2}>
-                            <Typography variant="body2" color="text.secondary" sx={{
+                            <LocationAutocomplete
+                                label="Start Location"
+                                value={startLandmark}
+                                onChange={setStartLandmark}
+                                disabled={loading || !mapLoaded}
+                            />
+
+                            <LocationAutocomplete
+                                label="End Location"
+                                value={endLandmark}
+                                onChange={setEndLandmark}
+                                disabled={loading || !mapLoaded}
+                            />
+
+                            <Typography variant="caption" color="text.secondary" sx={{
                                 fontStyle: 'italic',
                                 opacity: 0.8,
+                                fontSize: '0.75rem',
                             }}>
-                                Click on the map to select start and end points
+                                💡 Select landmarks from dropdown or click on map
                             </Typography>
-
-                            <FormControl fullWidth size="small">
-                                <InputLabel>Algorithm</InputLabel>
-                                <Select
-                                    value={algorithm}
-                                    label="Algorithm"
-                                    onChange={(e) => setAlgorithm(e.target.value as 'dijkstra' | 'astar')}
-                                    sx={{
-                                        background: 'rgba(255, 255, 255, 0.05)',
-                                    }}
-                                >
-                                    <MenuItem value="dijkstra">🔵 Dijkstra</MenuItem>
-                                    <MenuItem value="astar">⭐ A* (A-Star)</MenuItem>
-                                </Select>
-                            </FormControl>
 
                             <Button
                                 variant="contained"
@@ -263,23 +258,10 @@ export default function ControlPanel() {
                                     fontSize: '0.95rem',
                                 }}
                             >
-                                🚀 Calculate Route
+                                {loading ? <CircularProgress size={24} /> : '🚀 Calculate Routes (Both Algorithms)'}
                             </Button>
 
-                            {routeDistance && (
-                                <Alert
-                                    severity="success"
-                                    sx={{
-                                        borderRadius: 2,
-                                        background: 'rgba(16, 185, 129, 0.1)',
-                                        border: '1px solid rgba(16, 185, 129, 0.3)',
-                                    }}
-                                >
-                                    <strong>Distance:</strong> {(routeDistance / 1000).toFixed(2)} km
-                                    <br />
-                                    <strong>Algorithm:</strong> {currentAlgorithm?.toUpperCase()}
-                                </Alert>
-                            )}
+                            {routes.length > 0 && <RouteComparisonPanel />}
                         </Stack>
                     </Box>
 

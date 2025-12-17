@@ -1,7 +1,6 @@
 /**
  * Main Map component using React Leaflet
  */
-import { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMapEvents } from 'react-leaflet';
 import { LatLngExpression, Icon } from 'leaflet';
 import { useMapStore } from '@/store/mapStore';
@@ -76,7 +75,9 @@ export default function MapView() {
         mapBounds,
         startPoint,
         endPoint,
-        currentPath,
+        routes,
+        selectedRoute,
+        fastestRoute,
         graphData
     } = useMapStore();
 
@@ -88,6 +89,13 @@ export default function MapView() {
     const center: LatLngExpression = mapBounds
         ? [(mapBounds.min_lat + mapBounds.max_lat) / 2, (mapBounds.min_lon + mapBounds.max_lon) / 2]
         : defaultCenter;
+
+    // Color mapping for route characteristics
+    const routeColors: Record<string, string> = {
+        shortest: '#10b981', // Green
+        fastest: '#3b82f6', // Blue
+        alternative: '#8b5cf6', // Purple
+    };
 
     return (
         <div style={{ height: '100%', width: '100%' }}>
@@ -120,16 +128,35 @@ export default function MapView() {
                     />
                 )}
 
-                {/* Route path */}
-                {currentPath && currentPath.length > 0 && (
-                    <Polyline
-                        positions={currentPath.map(p => [p.lat, p.lon] as LatLngExpression)}
-                        color="#3b82f6"
-                        weight={5}
-                        opacity={0.8}
-                        className="route-path"
-                    />
-                )}
+                {/* Multiple alternative routes */}
+                {routes.length > 0 && routes.map((route) => {
+                    const isSelected = route.id === selectedRoute;
+                    const isFastest = route.id === fastestRoute;
+                    const color = routeColors[route.characteristic] || '#6b7280';
+
+                    // Determine styling based on selection and fastest
+                    let weight = 5;
+                    let opacity = 0.6;
+
+                    if (isSelected) {
+                        weight = 8;
+                        opacity = 1.0;
+                    } else if (isFastest && !selectedRoute) {
+                        weight = 7;
+                        opacity = 0.9;
+                    }
+
+                    return (
+                        <Polyline
+                            key={route.id}
+                            positions={route.path.map(p => [p.lat, p.lon] as LatLngExpression)}
+                            color={color}
+                            weight={weight}
+                            opacity={opacity}
+                            className={`route-path route-${route.characteristic} ${isSelected ? 'selected-route' : ''} ${isFastest ? 'fastest-route' : ''}`}
+                        />
+                    );
+                })}
 
                 {/* Graph edges (optional - can be toggled) */}
                 {graphData && graphData.edges && (
@@ -156,6 +183,40 @@ export default function MapView() {
                     </>
                 )}
             </MapContainer>
+
+            {/* Add CSS for route animations */}
+            <style>{`
+                .selected-route {
+                    filter: drop-shadow(0 0 12px currentColor);
+                    animation: pulse-selected 2s ease-in-out infinite;
+                    z-index: 500 !important;
+                }
+                
+                .fastest-route {
+                    filter: drop-shadow(0 0 8px currentColor);
+                }
+                
+                @keyframes pulse-selected {
+                    0%, 100% {
+                        opacity: 1;
+                    }
+                    50% {
+                        opacity: 0.8;
+                    }
+                }
+                
+                .route-shortest {
+                    z-index: 400;
+                }
+                
+                .route-fastest {
+                    z-index: 401;
+                }
+                
+                .route-alternative {
+                    z-index: 402;
+                }
+            `}</style>
         </div>
     );
 }
