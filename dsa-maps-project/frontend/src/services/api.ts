@@ -107,6 +107,24 @@ class ApiService {
         const response = await this.client.get('/api/landmarks/all');
         return response.data;
     }
+
+    /**
+     * Get all POIs, optionally filtered by category
+     */
+    async getAllPOIs(category?: string): Promise<{ success: boolean; pois: POI[]; count: number }> {
+        const response = await this.client.get('/api/poi/all', {
+            params: category ? { category } : {}
+        });
+        return response.data;
+    }
+
+    /**
+     * Get POIs near a route
+     */
+    async getPOIsNearRoute(request: { path: { lat: number; lon: number }[]; max_distance?: number; category?: string }): Promise<{ success: boolean; pois: POI[]; count: number }> {
+        const response = await this.client.post('/api/poi/nearby-route', request);
+        return response.data;
+    }
 }
 
 export const apiService = new ApiService();

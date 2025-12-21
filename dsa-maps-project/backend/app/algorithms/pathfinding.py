@@ -1,6 +1,7 @@
 """Pathfinding algorithms: Dijkstra and A*"""
 from typing import Dict, List, Optional, Tuple, Callable
 import heapq
+import time
 from dataclasses import dataclass, field
 from app.algorithms.graph import Graph, Node
 from app.core.logger import logger
@@ -17,12 +18,13 @@ class PriorityNode:
 class PathfindingResult:
     """Result of pathfinding algorithm"""
     
-    def __init__(self, path: List[str], distance: float, steps: List[Dict], time_seconds: float = 0.0):
+    def __init__(self, path: List[str], distance: float, steps: List[Dict], time_seconds: float = 0.0, execution_time_ms: float = 0.0):
         self.path = path
         self.distance = distance
         self.steps = steps  # For visualization
         self.nodes_visited = len(steps)
         self.time_seconds = time_seconds
+        self.execution_time_ms = execution_time_ms  # Algorithm execution time in milliseconds
 
 
 
@@ -41,6 +43,9 @@ def dijkstra(graph: Graph, start_id: str, end_id: str) -> Optional[PathfindingRe
         PathfindingResult or None if no path exists
     """
     logger.info(f"Starting Dijkstra: {start_id} -> {end_id}")
+    
+    # Start timing
+    start_time = time.perf_counter()
     
     # Validation
     if start_id not in graph.nodes or end_id not in graph.nodes:
@@ -115,7 +120,13 @@ def dijkstra(graph: Graph, start_id: str, end_id: str) -> Optional[PathfindingRe
         current = previous[current]
     path.reverse()
     
-    return PathfindingResult(path, distances[end_id], steps)
+    # Calculate execution time
+    end_time = time.perf_counter()
+    execution_time_ms = (end_time - start_time) * 1000
+    
+    logger.info(f"Dijkstra completed in {execution_time_ms:.2f}ms")
+    
+    return PathfindingResult(path, distances[end_id], steps, execution_time_ms=execution_time_ms)
 
 
 def heuristic(graph: Graph, node_id: str, goal_id: str) -> float:
@@ -144,6 +155,9 @@ def a_star(graph: Graph, start_id: str, end_id: str) -> Optional[PathfindingResu
         PathfindingResult or None if no path exists
     """
     logger.info(f"Starting A*: {start_id} -> {end_id}")
+    
+    # Start timing
+    start_time = time.perf_counter()
     
     # Validation
     if start_id not in graph.nodes or end_id not in graph.nodes:
@@ -223,4 +237,10 @@ def a_star(graph: Graph, start_id: str, end_id: str) -> Optional[PathfindingResu
         current = previous[current]
     path.reverse()
     
-    return PathfindingResult(path, g_score[end_id], steps)
+    # Calculate execution time
+    end_time = time.perf_counter()
+    execution_time_ms = (end_time - start_time) * 1000
+    
+    logger.info(f"A* completed in {execution_time_ms:.2f}ms")
+    
+    return PathfindingResult(path, g_score[end_id], steps, execution_time_ms=execution_time_ms)

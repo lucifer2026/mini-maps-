@@ -127,8 +127,15 @@ export interface RouteResult {
 export interface MultiRouteResponse {
     success: boolean;
     routes: RouteResult[];
-    fastest_route: string;
+    fastest_route: string | null;
     count: number;
+    algorithm_metrics?: {
+        dijkstra: { execution_time_ms: number | null; nodes_visited: number | null };
+        astar: { execution_time_ms: number | null; nodes_visited: number | null };
+        fastest: string | null;
+        slowest: string | null;
+        speedup: number | null;
+    };
     error?: string;
 }
 

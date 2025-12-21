@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { CssBaseline, Box, Grid } from '@mui/material';
 import MapView from '@/components/map/MapView';
 import ControlPanel from '@/components/panels/ControlPanel';
-import AlgorithmStepsPanel from '@/components/panels/AlgorithmStepsPanel';
+import RouteStatsPanel from '@/components/panels/RouteStatsPanel';
 import ThemeToggle from '@/components/common/ThemeToggle';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { wsService } from '@/services/websocket';
@@ -80,9 +80,9 @@ function AppContent() {
                         <MapView />
                     </Grid>
 
-                    {/* Right Panel - Algorithm Steps */}
+                    {/* Right Panel - Route Statistics */}
                     <Grid item xs={12} md={3} sx={{ height: { xs: 'auto', md: '100%' } }}>
-                        <AlgorithmStepsPanel />
+                        <RouteStatsPanel />
                     </Grid>
                 </Grid>
             </Box>

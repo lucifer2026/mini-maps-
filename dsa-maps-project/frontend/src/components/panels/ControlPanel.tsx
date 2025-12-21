@@ -38,6 +38,9 @@ export default function ControlPanel() {
         setEndLandmark,
         setRoutes,
         setFastestRoute,
+        setAlgorithmMetrics,
+        setPOIs,
+        setPoisNearRoute,
         reset,
     } = useMapStore();
 
@@ -58,6 +61,12 @@ export default function ControlPanel() {
                 // Load graph data for visualization
                 const graphData = await apiService.getGraphData();
                 setGraphData(graphData);
+
+                // Load all POIs
+                const poisResponse = await apiService.getAllPOIs();
+                if (poisResponse.success && poisResponse.pois) {
+                    setPOIs(poisResponse.pois);
+                }
             } else {
                 setError(response.error || 'Failed to load map');
             }
@@ -86,6 +95,23 @@ export default function ControlPanel() {
             if (response.success && response.routes) {
                 setRoutes(response.routes);
                 setFastestRoute(response.fastest_route);
+
+                // Store algorithm performance metrics
+                if (response.algorithm_metrics) {
+                    setAlgorithmMetrics(response.algorithm_metrics);
+                }
+
+                // Fetch POIs along the route (using first route's path)
+                if (response.routes.length > 0) {
+                    const poisNearRouteResponse = await apiService.getPOIsNearRoute({
+                        path: response.routes[0].path,
+                        max_distance: 500
+                    });
+
+                    if (poisNearRouteResponse.success && poisNearRouteResponse.pois) {
+                        setPoisNearRoute(poisNearRouteResponse.pois);
+                    }
+                }
             } else {
                 setError(response.error || 'Failed to calculate routes');
             }
@@ -101,11 +127,14 @@ export default function ControlPanel() {
         setError(null);
 
         try {
-            await apiService.simulateTraffic({ percentage: 0.2, factor: 2.5 });
+            const response = await apiService.simulateTraffic({ percentage: 0.2, factor: 2.5 });
 
             // Reload graph to see traffic changes
             const graphData = await apiService.getGraphData();
             setGraphData(graphData);
+
+            // Show success message
+            alert('✅ Traffic simulation applied! 20% of roads now have 2.5x traffic. Recalculate routes to see the impact.');
         } catch (err: any) {
             setError(err.message || 'Failed to simulate traffic');
         } finally {

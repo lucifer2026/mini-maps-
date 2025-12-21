@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from typing import Dict, Any
 from app.services.map_service import map_service
 from app.services.firebase_service import firebase_service
+from app.services.poi_service import poi_service
 from app.algorithms.pathfinding import dijkstra, a_star
 from app.algorithms.alternative_routes import find_alternative_routes, format_time
 from app.algorithms.spatial import POI, BoundingBox, SpatialIndex
@@ -54,6 +55,9 @@ def load_map():
                 min(lons), max(lons)
             )
             spatial_index = SpatialIndex(boundary)
+            
+            # Initialize POI service with the same boundary
+            poi_service.initialize(boundary)
         
         # Save metadata to Firebase
         metadata = {
@@ -418,6 +422,33 @@ def calculate_multiple_routes():
         if not start_node or not end_node:
             return jsonify({'success': False, 'error': 'Could not find nodes'}), 400
         
+        # Run both algorithms for performance comparison
+        logger.info("Running algorithm performance comparison...")
+        dijkstra_result = dijkstra(graph, start_node.id, end_node.id)
+        astar_result = a_star(graph, start_node.id, end_node.id)
+        
+        # Determine which algorithm was faster
+        algorithm_metrics = {
+            'dijkstra': {
+                'execution_time_ms': dijkstra_result.execution_time_ms if dijkstra_result else None,
+                'nodes_visited': dijkstra_result.nodes_visited if dijkstra_result else None
+            },
+            'astar': {
+                'execution_time_ms': astar_result.execution_time_ms if astar_result else None,
+                'nodes_visited': astar_result.nodes_visited if astar_result else None
+            }
+        }
+        
+        if dijkstra_result and astar_result:
+            if dijkstra_result.execution_time_ms < astar_result.execution_time_ms:
+                algorithm_metrics['fastest'] = 'dijkstra'
+                algorithm_metrics['slowest'] = 'astar'
+                algorithm_metrics['speedup'] = astar_result.execution_time_ms / dijkstra_result.execution_time_ms
+            else:
+                algorithm_metrics['fastest'] = 'astar'
+                algorithm_metrics['slowest'] = 'dijkstra'
+                algorithm_metrics['speedup'] = dijkstra_result.execution_time_ms / astar_result.execution_time_ms
+        
         # Find alternative routes (2-3 different paths)
         alternative_routes = find_alternative_routes(
             graph, 
@@ -473,7 +504,8 @@ def calculate_multiple_routes():
             'routes': routes,
             'fastest': fastest_route,
             'start': start_coords,
-            'end': end_coords
+            'end': end_coords,
+            'algorithm_metrics': algorithm_metrics
         }
         firebase_service.save_route_history(route_history)
         
@@ -481,10 +513,67 @@ def calculate_multiple_routes():
             'success': True,
             'routes': routes,
             'fastest_route': fastest_route,
-            'count': len(routes)
+            'count': len(routes),
+            'algorithm_metrics': algorithm_metrics
         })
         
     except Exception as e:
         logger.error(f"Error calculating multiple routes: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+@api.route('/poi/all', methods=['GET'])
+def get_all_pois():
+    """Get all POIs, optionally filtered by category
+    
+    Query params:
+        category: Optional category filter (hospital, restaurant, gas_station, atm, park)
+    """
+    try:
+        category = request.args.get('category')
+        
+        pois = poi_service.get_all_pois(category)
+        
+        return jsonify({
+            'success': True,
+            'pois': pois,
+            'count': len(pois)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting POIs: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@api.route('/poi/nearby-route', methods=['POST'])
+def get_pois_near_route():
+    """Get POIs along a route path
+    
+    Request body:
+        {
+            "path": [{"lat": 17.4, "lon": 78.4}, ...],
+            "max_distance": 500,  // meters, optional
+            "category": "hospital"  // optional
+        }
+    """
+    try:
+        data = request.get_json()
+        
+        path = data.get('path', [])
+        max_distance = data.get('max_distance', 500)
+        category = data.get('category')
+        
+        if not path:
+            return jsonify({'success': False, 'error': 'Missing path'}), 400
+        
+        pois = poi_service.get_pois_along_route(path, max_distance, category)
+        
+        return jsonify({
+            'success': True,
+            'pois': pois,
+            'count': len(pois)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting POIs near route: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
